@@ -1,0 +1,36 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- students/{uid} ----------
+    // Any signed-in user can read profiles; only the owner can write their own.
+    match /students/{uid} {
+      allow read:  if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+
+      // Subcollections: students/{uid}/courses/..., students/{uid}/playground/...
+      match /{sub=**} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    // ---------- notes/{noteId} ----------
+    match /notes/{noteId} {
+      allow read: if request.auth != null;
+
+      // You may only create notes that belong to you, with a sensible title.
+      allow create: if request.auth != null
+                    && request.resource.data.ownerUid == request.auth.uid
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() <= 100;
+
+      // The owner may edit or delete their note.
+      allow update, delete: if request.auth != null
+                            && resource.data.ownerUid == request.auth.uid;
+
+      // Everyone signed in may change ONLY the "likes" field (the like button).
+      allow update: if request.auth != null
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']);
+    }
+  }
+}

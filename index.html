@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firebase Student Lab</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ============ TOP BAR ============ -->
+<header class="topbar">
+  <div class="brand">🔥 Firebase Student Lab</div>
+  <div id="authBadge" class="auth-badge signed-out">Not signed in</div>
+</header>
+
+<div id="configWarning" class="config-warning hidden">
+  ⚠️ <strong>Firebase is not configured yet.</strong>
+  Open <code>firebase-config.js</code> and paste your project's config (see Lesson 2).
+  You can still read every lesson, but the "Try it" buttons need a real project.
+</div>
+
+<div class="layout">
+
+  <!-- ============ SIDEBAR ============ -->
+  <nav class="sidebar">
+    <p class="nav-title">Lessons</p>
+    <a href="#l1">1. What is Firebase?</a>
+    <a href="#l2">2. Project setup</a>
+    <a href="#l3">3. Collections &amp; Documents</a>
+    <a href="#l4">4. Data types</a>
+    <a href="#l5">5. Authentication</a>
+    <a href="#l6">6. Anonymous sign-in</a>
+    <a href="#l7">7. CRUD: Create / Read / Update / Delete</a>
+    <a href="#l8">8. Queries</a>
+    <a href="#l9">9. Realtime listeners</a>
+    <a href="#l10">10. Subcollections</a>
+    <a href="#l11">11. Security rules</a>
+    <a href="#l12">12. Cheat sheet &amp; exercises</a>
+  </nav>
+
+  <main class="content">
+
+    <!-- ============ LESSON 1 ============ -->
+    <section id="l1" class="lesson">
+      <h1>1. What is Firebase?</h1>
+      <p>
+        <strong>Firebase</strong> is a platform by Google that gives you a ready-made
+        <em>backend</em> (server side) for web and mobile apps. Instead of writing your own server,
+        database and login system, you call Firebase directly from your HTML/JavaScript page.
+      </p>
+
+      <div class="grid-3">
+        <div class="card">
+          <h3>🔐 Authentication</h3>
+          <p>Sign users in with email/password, Google, phone, or <strong>anonymously</strong>. Every user gets a unique <code>uid</code>.</p>
+        </div>
+        <div class="card">
+          <h3>📄 Cloud Firestore</h3>
+          <p>A <strong>NoSQL document database</strong>. Data is stored as documents inside collections. It syncs in real time.</p>
+        </div>
+        <div class="card">
+          <h3>🛡️ Security Rules</h3>
+          <p>Because the browser talks to the database directly, <strong>rules</strong> on the server decide who can read/write what.</p>
+        </div>
+      </div>
+
+      <h2>SQL vs Firestore (for ADBMS students)</h2>
+      <table class="compare">
+        <thead><tr><th>Relational (SQL)</th><th>Firestore (NoSQL)</th></tr></thead>
+        <tbody>
+          <tr><td>Database</td><td>Firestore database</td></tr>
+          <tr><td>Table</td><td><strong>Collection</strong></td></tr>
+          <tr><td>Row</td><td><strong>Document</strong></td></tr>
+          <tr><td>Column</td><td><strong>Field</strong></td></tr>
+          <tr><td>Primary key</td><td><strong>Document ID</strong></td></tr>
+          <tr><td>Fixed schema (CREATE TABLE)</td><td>Schemaless – each document can have different fields</td></tr>
+          <tr><td>JOIN</td><td>No joins – you <em>denormalize</em> (copy data) or use subcollections / references</td></tr>
+          <tr><td>SELECT ... WHERE</td><td><code>query(collection, where(...))</code></td></tr>
+          <tr><td>Triggers / polling for changes</td><td><code>onSnapshot()</code> realtime listeners</td></tr>
+          <tr><td>GRANT / user roles</td><td>Security Rules + Authentication</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        <strong>How this page works:</strong> every lesson has an explanation, the exact code,
+        and a <span class="pill">Try it</span> box. Every action you run is printed in the
+        <strong>Firebase Console Log</strong> at the bottom of the screen, together with the code that ran.
+      </div>
+    </section>
+
+    <!-- ============ LESSON 2 ============ -->
+    <section id="l2" class="lesson">
+      <h1>2. Project setup</h1>
+      <ol class="steps">
+        <li>Go to <a href="https://console.firebase.google.com" target="_blank" rel="noopener">console.firebase.google.com</a> → <strong>Add project</strong> (Google Analytics is optional).</li>
+        <li>Click the <strong>&lt;/&gt; Web</strong> icon to register a web app. Copy the <code>firebaseConfig</code> object it shows.</li>
+        <li>Paste it into <code>firebase-config.js</code> in this folder.</li>
+        <li><strong>Build → Authentication → Get started</strong>. Under <em>Sign-in method</em> enable <strong>Email/Password</strong> and <strong>Anonymous</strong>.</li>
+        <li><strong>Build → Firestore Database → Create database</strong>. Pick a location, start in <em>production mode</em>, then paste the rules from <code>firestore.rules</code> into the <em>Rules</em> tab and click Publish.</li>
+        <li>Run a local server in this folder (ES modules don't work from <code>file://</code>):
+          <pre><code>python3 -m http.server 5500
+# then open http://localhost:5500</code></pre>
+        </li>
+      </ol>
+
+      <h2>Connecting to Firebase in code</h2>
+      <p>We use the <strong>modular SDK</strong> (v10) loaded straight from Google's CDN – no npm needed.</p>
+      <pre><code>import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth }       from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore }  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const app  = initializeApp(firebaseConfig); // connect to YOUR project
+const auth = getAuth(app);                  // the Authentication service
+const db   = getFirestore(app);             // the Firestore database</code></pre>
+
+      <div class="note">
+        <strong>Is the API key a secret?</strong> No. The web <code>apiKey</code> only identifies your project.
+        Your data is protected by <strong>Security Rules</strong> (Lesson 11), not by hiding the key.
+      </div>
+
+      <div class="tryit">
+        <h3>Try it – connection status</h3>
+        <p id="connStatus" class="status">Checking…</p>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 3 ============ -->
+    <section id="l3" class="lesson">
+      <h1>3. Collections &amp; Documents – the data model</h1>
+      <p>Firestore stores data in a tree that always alternates:</p>
+      <p class="big-rule">Collection → Document → Collection → Document → …</p>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>📁 Collection</h3>
+          <ul>
+            <li>A container of documents (like a folder / table).</li>
+            <li>Has a name, e.g. <code>students</code>, <code>notes</code>.</li>
+            <li>Holds <strong>only documents</strong> – never raw fields.</li>
+            <li>Is created automatically when you add its first document, and disappears when its last document is deleted.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>📄 Document</h3>
+          <ul>
+            <li>A record made of <strong>fields</strong> (key → value), like a JSON object.</li>
+            <li>Has a unique <strong>ID</strong> inside its collection (auto-generated or chosen by you).</li>
+            <li>Max size <strong>1 MiB</strong>.</li>
+            <li>Can contain <strong>subcollections</strong>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h2>The structure used in this lab</h2>
+      <div class="tree">
+<span class="t-col">📁 students</span>                       <span class="t-cmt">← collection</span>
+ └─ <span class="t-doc">📄 {uid}</span>                         <span class="t-cmt">← document, ID = the user's uid</span>
+      ├─ <span class="t-field">name: "Ali"</span>                  <span class="t-cmt">← fields</span>
+      ├─ <span class="t-field">isAnonymous: false</span>
+      ├─ <span class="t-field">createdAt: Timestamp</span>
+      ├─ <span class="t-col">📁 courses</span>                  <span class="t-cmt">← SUBcollection</span>
+      │    └─ <span class="t-doc">📄 CS-401</span>
+      │         ├─ <span class="t-field">title: "ADBMS"</span>
+      │         └─ <span class="t-field">credits: 3</span>
+      └─ <span class="t-col">📁 playground</span>
+           └─ <span class="t-doc">📄 types</span>                <span class="t-cmt">← data-types demo (Lesson 4)</span>
+
+<span class="t-col">📁 notes</span>                          <span class="t-cmt">← shared class board</span>
+ └─ <span class="t-doc">📄 aB3xK9...</span>                     <span class="t-cmt">← auto-generated ID</span>
+      ├─ <span class="t-field">title: "Firestore is NoSQL"</span>
+      ├─ <span class="t-field">body: "..."</span>
+      ├─ <span class="t-field">ownerUid: "{uid}"</span>
+      ├─ <span class="t-field">tags: ["db", "nosql"]</span>
+      ├─ <span class="t-field">likes: 0</span>
+      └─ <span class="t-field">createdAt: Timestamp</span>
+      </div>
+
+      <h2>Paths and references</h2>
+      <p>Every document has a <strong>path</strong>. A path with an <em>odd</em> number of segments is a collection, an <em>even</em> number is a document.</p>
+      <pre><code>import { collection, doc } from ".../firebase-firestore.js";
+
+collection(db, "notes")                          // path: notes                  (1 segment → collection)
+doc(db, "notes", "aB3xK9")                       // path: notes/aB3xK9           (2 → document)
+collection(db, "students", uid, "courses")       // path: students/uid/courses   (3 → collection)
+doc(db, "students", uid, "courses", "CS-401")    // path: students/uid/courses/CS-401 (4 → document)</code></pre>
+      <p>A <em>reference</em> (<code>doc()</code> / <code>collection()</code>) is just a pointer. Creating it does <strong>not</strong> read or write anything – you need <code>getDoc</code>, <code>setDoc</code>, etc.</p>
+
+      <div class="tryit">
+        <h3>Try it – build a path</h3>
+        <div class="row">
+          <input id="pathInput" value="students/abc123/courses/CS-401" />
+          <button id="btnPath">Analyse path</button>
+        </div>
+        <p id="pathResult" class="status"></p>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 4 ============ -->
+    <section id="l4" class="lesson">
+      <h1>4. Firestore data types</h1>
+      <table class="compare">
+        <thead><tr><th>Type</th><th>Example in JavaScript</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>String</td><td><code>"Hello"</code></td><td>UTF-8 text</td></tr>
+          <tr><td>Number</td><td><code>42</code>, <code>3.14</code></td><td>Integer or float (64-bit)</td></tr>
+          <tr><td>Boolean</td><td><code>true</code></td><td></td></tr>
+          <tr><td>Null</td><td><code>null</code></td><td>Different from a missing field</td></tr>
+          <tr><td>Timestamp</td><td><code>serverTimestamp()</code> / <code>Timestamp.now()</code></td><td>Use server time to avoid wrong client clocks</td></tr>
+          <tr><td>GeoPoint</td><td><code>new GeoPoint(33.68, 73.04)</code></td><td>Latitude / longitude</td></tr>
+          <tr><td>Array</td><td><code>["db", "nosql"]</code></td><td>Query with <code>array-contains</code></td></tr>
+          <tr><td>Map</td><td><code>{ city: "Islamabad", zip: 44000 }</code></td><td>Nested object; query with dot notation <code>"address.city"</code></td></tr>
+          <tr><td>Reference</td><td><code>doc(db, "students", uid)</code></td><td>Pointer to another document</td></tr>
+        </tbody>
+      </table>
+      <pre><code>await setDoc(doc(db, "students", uid, "playground", "types"), {
+  aString: "Hello Firestore",
+  aNumber: 42,
+  aBoolean: true,
+  aNull: null,
+  aTimestamp: serverTimestamp(),
+  aGeoPoint: new GeoPoint(33.6844, 73.0479),
+  anArray: ["db", "nosql", 2026],
+  aMap: { city: "Islamabad", zip: 44000 },
+  aReference: doc(db, "students", uid)
+});</code></pre>
+      <div class="tryit">
+        <h3>Try it – write every type and read it back</h3>
+        <p class="hint">Requires sign-in (Lesson 5 or 6).</p>
+        <button id="btnTypes" data-auth>Write &amp; read types document</button>
+        <pre id="typesOut" class="output">(result appears here)</pre>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 5 ============ -->
+    <section id="l5" class="lesson">
+      <h1>5. Authentication</h1>
+      <p>Authentication answers <strong>"who are you?"</strong>. After sign-in Firebase gives the browser a
+        <code>User</code> object with a permanent unique <strong><code>uid</code></strong>. We use that uid as the
+        document ID in <code>students/{uid}</code> and in security rules.</p>
+
+      <pre><code>import { createUserWithEmailAndPassword, signInWithEmailAndPassword,
+         signOut, onAuthStateChanged } from ".../firebase-auth.js";
+
+// Register a new account
+await createUserWithEmailAndPassword(auth, email, password);
+
+// Log in to an existing account
+await signInWithEmailAndPassword(auth, email, password);
+
+// Log out
+await signOut(auth);
+
+// Runs on page load AND every time the user signs in / out
+onAuthStateChanged(auth, (user) =&gt; {
+  if (user) console.log("Signed in:", user.uid);
+  else      console.log("Signed out");
+});</code></pre>
+
+      <div class="note">
+        <strong>Session persistence:</strong> by default Firebase remembers the user in the browser (IndexedDB),
+        so refreshing the page keeps you signed in. <code>onAuthStateChanged</code> is the correct way to know the
+        current user – don't read <code>auth.currentUser</code> immediately on page load, it may still be <code>null</code>.
+      </div>
+
+      <div class="tryit">
+        <h3>Try it – email &amp; password</h3>
+        <div class="row">
+          <input id="email" type="email" placeholder="student@example.com" autocomplete="username" />
+          <input id="password" type="password" placeholder="min 6 characters" autocomplete="current-password" />
+        </div>
+        <div class="row">
+          <button id="btnSignUp">Sign up</button>
+          <button id="btnSignIn">Sign in</button>
+          <button id="btnSignOut" class="secondary">Sign out</button>
+        </div>
+        <h4>Current user object</h4>
+        <pre id="userOut" class="output">No user signed in.</pre>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 6 ============ -->
+    <section id="l6" class="lesson">
+      <h1>6. Anonymous sign-in</h1>
+      <p>
+        <strong>Anonymous authentication</strong> creates a real Firebase user <em>without</em> email or password.
+        The user still gets a <code>uid</code>, so security rules work exactly the same.
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>✅ Good for</h3>
+          <ul>
+            <li>Letting visitors try the app before registering</li>
+            <li>Guest shopping carts, quizzes, polls</li>
+            <li>Protecting the database without forcing login</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>⚠️ Be careful</h3>
+          <ul>
+            <li>If the user signs out or clears browser data, that anonymous account is <strong>lost forever</strong>.</li>
+            <li><code>user.isAnonymous</code> is <code>true</code>; <code>email</code> is <code>null</code>.</li>
+            <li>Upgrade it by <strong>linking</strong> an email/password – the uid (and all data) stays the same!</li>
+          </ul>
+        </div>
+      </div>
+
+      <pre><code>import { signInAnonymously, EmailAuthProvider, linkWithCredential } from ".../firebase-auth.js";
+
+// 1. Sign in as a guest
+const cred = await signInAnonymously(auth);
+console.log(cred.user.uid, cred.user.isAnonymous); // "Xy12...", true
+
+// 2. Later: convert guest → permanent account (same uid!)
+const emailCred = EmailAuthProvider.credential(email, password);
+await linkWithCredential(auth.currentUser, emailCred);</code></pre>
+
+      <div class="tryit">
+        <h3>Try it – guest login and upgrade</h3>
+        <div class="row">
+          <button id="btnAnon">Sign in anonymously</button>
+          <button id="btnLink" data-auth>Upgrade guest → email account</button>
+        </div>
+        <p class="hint">To upgrade: first sign in anonymously, then type an email + password in Lesson 5's fields and click "Upgrade". Watch the uid stay the same.</p>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 7 ============ -->
+    <section id="l7" class="lesson">
+      <h1>7. CRUD – Create, Read, Update, Delete</h1>
+
+      <h2>Create</h2>
+      <table class="compare">
+        <thead><tr><th>Function</th><th>ID</th><th>If document exists…</th></tr></thead>
+        <tbody>
+          <tr><td><code>addDoc(collectionRef, data)</code></td><td>Auto-generated</td><td>Always creates a new one</td></tr>
+          <tr><td><code>setDoc(docRef, data)</code></td><td>You choose</td><td><strong>Overwrites</strong> the whole document</td></tr>
+          <tr><td><code>setDoc(docRef, data, { merge: true })</code></td><td>You choose</td><td>Merges – only given fields change</td></tr>
+        </tbody>
+      </table>
+      <pre><code>// Auto ID
+const ref = await addDoc(collection(db, "notes"), {
+  title, body, tags, likes: 0,
+  ownerUid: auth.currentUser.uid,
+  createdAt: serverTimestamp()
+});
+console.log("New ID:", ref.id);
+
+// Custom ID
+await setDoc(doc(db, "notes", "my-custom-id"), { ... });</code></pre>
+
+      <h2>Read</h2>
+      <pre><code>const snap = await getDoc(doc(db, "notes", id));   // ONE document
+if (snap.exists()) console.log(snap.id, snap.data());
+
+const all = await getDocs(collection(db, "notes"));  // ALL docs in a collection
+all.forEach(d =&gt; console.log(d.id, d.data()));</code></pre>
+
+      <h2>Update</h2>
+      <pre><code>await updateDoc(doc(db, "notes", id), { title: "New title" }); // fails if doc doesn't exist
+await updateDoc(ref, { likes: increment(1) });          // atomic counter
+await updateDoc(ref, { tags: arrayUnion("exam") });     // add to array (no duplicates)
+await updateDoc(ref, { tags: arrayRemove("exam") });    // remove from array
+await updateDoc(ref, { body: deleteField() });          // remove a single field</code></pre>
+
+      <h2>Delete</h2>
+      <pre><code>await deleteDoc(doc(db, "notes", id));
+// ⚠️ Deleting a document does NOT delete its subcollections!</code></pre>
+
+      <div class="tryit">
+        <h3>Try it – the class notes board</h3>
+        <p class="hint">Requires sign-in. Notes are stored in the <code>notes</code> collection.</p>
+        <div class="row">
+          <input id="noteTitle" placeholder="Title" />
+          <input id="noteTags" placeholder="tags, comma, separated" />
+        </div>
+        <textarea id="noteBody" placeholder="Body text"></textarea>
+        <div class="row">
+          <input id="noteCustomId" placeholder="(optional) custom document ID" />
+          <button id="btnAddDoc" data-auth>addDoc (auto ID)</button>
+          <button id="btnSetDoc" data-auth>setDoc (custom ID)</button>
+        </div>
+        <div class="row">
+          <input id="readId" placeholder="Document ID to read" />
+          <button id="btnGetDoc" data-auth>getDoc</button>
+          <button id="btnGetDocs" data-auth>getDocs (all)</button>
+        </div>
+        <pre id="crudOut" class="output">(result appears here)</pre>
+        <p class="hint">Use the buttons on each note in <strong>Lesson 9</strong>'s live board to update / delete.</p>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 8 ============ -->
+    <section id="l8" class="lesson">
+      <h1>8. Queries</h1>
+      <p>A query filters and sorts documents <strong>inside one collection</strong>.</p>
+      <pre><code>import { query, where, orderBy, limit } from ".../firebase-firestore.js";
+
+// SELECT * FROM notes WHERE ownerUid = :uid
+query(collection(db, "notes"), where("ownerUid", "==", uid));
+
+// SELECT * FROM notes WHERE :tag IN tags
+query(collection(db, "notes"), where("tags", "array-contains", tag));
+
+// SELECT * FROM notes ORDER BY likes DESC LIMIT 3
+query(collection(db, "notes"), orderBy("likes", "desc"), limit(3));
+
+const result = await getDocs(q);
+console.log(result.size, "documents");</code></pre>
+
+      <table class="compare">
+        <thead><tr><th>Operator</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>== != &lt; &lt;= &gt; &gt;=</code></td><td>Comparison</td></tr>
+          <tr><td><code>array-contains</code></td><td>Array field contains a value</td></tr>
+          <tr><td><code>array-contains-any</code></td><td>Array contains any of up to 30 values</td></tr>
+          <tr><td><code>in</code> / <code>not-in</code></td><td>Field equals any / none of a list</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note">
+        <strong>Indexes:</strong> Firestore indexes every single field automatically. A query that combines a filter on one
+        field with <code>orderBy</code> on a <em>different</em> field needs a <strong>composite index</strong>. If it's
+        missing, the error message contains a link that creates it for you in one click.
+      </div>
+
+      <div class="tryit">
+        <h3>Try it</h3>
+        <div class="row">
+          <button id="btnQMine" data-auth>My notes (where ownerUid ==)</button>
+          <button id="btnQTop" data-auth>Top 3 by likes (orderBy + limit)</button>
+        </div>
+        <div class="row">
+          <input id="qTag" placeholder="tag, e.g. nosql" />
+          <button id="btnQTag" data-auth>where tags array-contains</button>
+        </div>
+        <pre id="queryOut" class="output">(result appears here)</pre>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 9 ============ -->
+    <section id="l9" class="lesson">
+      <h1>9. Realtime listeners – <code>onSnapshot</code></h1>
+      <p>Instead of asking "give me the data" once, you <strong>subscribe</strong>. Firestore calls your function
+        immediately with current data, and again <strong>every time anything changes</strong> – from any browser in the world.</p>
+      <pre><code>const q = query(collection(db, "notes"), orderBy("createdAt", "desc"), limit(20));
+
+const unsubscribe = onSnapshot(q, (snapshot) =&gt; {
+  snapshot.docChanges().forEach(change =&gt; {
+    console.log(change.type, change.doc.id);   // "added" | "modified" | "removed"
+  });
+  render(snapshot.docs);
+});
+
+// later, stop listening:
+unsubscribe();</code></pre>
+      <div class="note"><strong>Classroom demo:</strong> open this page in two browser windows (or on two students' laptops connected to the same project). Add, like or delete a note in one – watch the other update instantly.</div>
+
+      <div class="tryit">
+        <h3>Try it – live notes board</h3>
+        <div class="row">
+          <button id="btnListen" data-auth>Start listening</button>
+          <button id="btnUnlisten" class="secondary">Stop listening</button>
+          <span id="listenState" class="pill off">not listening</span>
+        </div>
+        <div id="board" class="board"><p class="hint">Start listening to see notes.</p></div>
+        <h4>docChanges() events</h4>
+        <pre id="changesOut" class="output">(events appear here)</pre>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 10 ============ -->
+    <section id="l10" class="lesson">
+      <h1>10. Subcollections</h1>
+      <p>A <strong>subcollection</strong> is a collection that lives <em>inside a document</em>. It's the Firestore way
+        of modelling one-to-many relationships (e.g. one student → many courses) without a JOIN.</p>
+      <pre><code>// students/{uid}/courses/{courseCode}
+const courseRef = doc(db, "students", uid, "courses", "CS-401");
+await setDoc(courseRef, { title: "ADBMS", credits: 3 });
+
+const courses = await getDocs(collection(db, "students", uid, "courses"));</code></pre>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Subcollection vs Array field</h3>
+          <ul>
+            <li><strong>Array</strong>: small, bounded lists (tags). Stored inside the 1 MiB doc.</li>
+            <li><strong>Subcollection</strong>: lists that can grow large, or items you query/secure separately.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Good to know</h3>
+          <ul>
+            <li>Reading a document does <strong>not</strong> download its subcollections.</li>
+            <li><code>collectionGroup(db, "courses")</code> queries every <code>courses</code> subcollection at once.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="tryit">
+        <h3>Try it – my courses</h3>
+        <div class="row">
+          <input id="courseCode" placeholder="Code, e.g. CS-401" />
+          <input id="courseTitle" placeholder="Title, e.g. ADBMS" />
+          <input id="courseCredits" type="number" placeholder="Credits" min="0" max="6" />
+          <button id="btnAddCourse" data-auth>Add course</button>
+        </div>
+        <ul id="courseList" class="list"><li class="hint">Sign in to see your courses.</li></ul>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 11 ============ -->
+    <section id="l11" class="lesson">
+      <h1>11. Security rules</h1>
+      <p>Rules run <strong>on Google's servers</strong> for every request. The browser cannot bypass them.
+        <code>request.auth</code> is the signed-in user, <code>resource.data</code> is the document as it is now,
+        <code>request.resource.data</code> is the document as it would be after the write.</p>
+      <pre><code>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Each student can only write their own profile
+    match /students/{uid} {
+      allow read:  if request.auth != null;
+      allow write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+
+      match /{sub=**} {                       // courses, playground, ...
+        allow read, write: if request.auth != null &amp;&amp; request.auth.uid == uid;
+      }
+    }
+
+    match /notes/{noteId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    &amp;&amp; request.resource.data.ownerUid == request.auth.uid
+                    &amp;&amp; request.resource.data.title is string
+                    &amp;&amp; request.resource.data.title.size() &lt;= 100;
+      // owner can edit / delete
+      allow update, delete: if request.auth != null
+                            &amp;&amp; resource.data.ownerUid == request.auth.uid;
+      // anyone signed in may ONLY change the likes field
+      allow update: if request.auth != null
+                    &amp;&amp; request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes']);
+    }
+  }
+}</code></pre>
+      <div class="note">
+        ⚠️ <strong>Never</strong> ship <code>allow read, write: if true;</code> ("test mode") – anyone on the internet
+        could read or wipe your database.
+      </div>
+      <div class="tryit">
+        <h3>Try it – break the rules on purpose</h3>
+        <p class="hint">These requests <em>should</em> fail with <code>permission-denied</code>. That's the rules protecting you.</p>
+        <div class="row">
+          <button id="btnHackProfile" data-auth>Write someone else's profile</button>
+          <button id="btnHackNote" data-auth>Create note with fake ownerUid</button>
+          <button id="btnHackSignedOut">Read notes while signed out</button>
+        </div>
+        <pre id="rulesOut" class="output">(result appears here)</pre>
+      </div>
+    </section>
+
+    <!-- ============ LESSON 12 ============ -->
+    <section id="l12" class="lesson">
+      <h1>12. Cheat sheet &amp; exercises</h1>
+      <table class="compare">
+        <thead><tr><th>I want to…</th><th>Use</th></tr></thead>
+        <tbody>
+          <tr><td>Point at a collection / document</td><td><code>collection()</code> / <code>doc()</code></td></tr>
+          <tr><td>Add with auto ID</td><td><code>addDoc()</code></td></tr>
+          <tr><td>Create / overwrite with my ID</td><td><code>setDoc()</code> (+ <code>{merge:true}</code>)</td></tr>
+          <tr><td>Change some fields</td><td><code>updateDoc()</code></td></tr>
+          <tr><td>Read once</td><td><code>getDoc()</code> / <code>getDocs()</code></td></tr>
+          <tr><td>Read live</td><td><code>onSnapshot()</code></td></tr>
+          <tr><td>Filter / sort</td><td><code>query(where(), orderBy(), limit())</code></td></tr>
+          <tr><td>Delete</td><td><code>deleteDoc()</code>, <code>deleteField()</code></td></tr>
+          <tr><td>Who is logged in</td><td><code>onAuthStateChanged()</code></td></tr>
+          <tr><td>Guest login</td><td><code>signInAnonymously()</code> → <code>linkWithCredential()</code></td></tr>
+        </tbody>
+      </table>
+
+      <h2>Exercises</h2>
+      <ol class="steps">
+        <li>Open the Firebase Console → Firestore. Find your <code>students/{uid}</code> document. Compare the uid with the one shown in Lesson 5.</li>
+        <li>Add a field <code>semester</code> (number) to your student profile using <code>setDoc(..., {merge:true})</code>.</li>
+        <li>Write a query: notes with <code>likes &gt;= 2</code>, ordered by likes.</li>
+        <li>Make a query that filters by <code>ownerUid</code> and orders by <code>createdAt</code>. Read the error and create the composite index from the link.</li>
+        <li>Add a rule so a note's <code>body</code> can't be longer than 500 characters. Test it.</li>
+        <li>Sign in anonymously, add a note, sign out. Sign in anonymously again – is it the same uid? Why?</li>
+        <li>Delete a student document in the console. Do the <code>courses</code> subcollection documents still exist?</li>
+      </ol>
+    </section>
+
+    <div class="spacer"></div>
+  </main>
+</div>
+
+<!-- ============ CONSOLE LOG ============ -->
+<aside id="logPanel" class="log-panel">
+  <div class="log-head">
+    <strong>🖥️ Firebase Console Log</strong>
+    <span class="log-actions">
+      <button id="btnClearLog" class="tiny">Clear</button>
+      <button id="btnToggleLog" class="tiny">Hide</button>
+    </span>
+  </div>
+  <div id="log" class="log"></div>
+</aside>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
